@@ -50,6 +50,7 @@ function mountLawn(main: HTMLElement) {
     caption = find('.how-to'),
     art = find('.lg-art')
 
+  finish.addEventListener('keydown', (event) => event.stopPropagation())
   caption.setAttribute('role', 'status')
   window.addEventListener('blur', () => {
     last = 0
