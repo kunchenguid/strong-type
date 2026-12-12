@@ -8,18 +8,20 @@ const run = {
   rulesVersion: 'diagnostic-1', entered: 4, matching: 3, elapsedMs: 848,
 }
 const rules = {
-  rulesVersion: run.rulesVersion, previousVersions: [], retiredIds: [],
+  rulesVersion: run.rulesVersion, previousVersions: [], retiredIds: ['check-0'],
   goal: { metric: 'matching', target: 3 },
   achievements: [{ id: 'check-1', metric: 'entered', target: 4 }],
 }
 
 test('private progress: evaluate configured counters at the threshold and preserve earned IDs', () => {
   const { progress, earned } = advance(empty(rules), run, rules)
+  const expected = { version: 2, rulesVersion: 'diagnostic-1', runs: 1, entered: 4, matching: 3, unlocked: ['check-1'] }
+  assert.deepEqual(progress, expected)
   assert.deepEqual(earned, ['check-1'])
   assert.deepEqual(goalStatus(progress, rules), { metric: 'matching', value: 3, target: 3, reached: true })
   const newer = { ...rules, rulesVersion: 'diagnostic-2', previousVersions: [rules.rulesVersion],
     achievements: [], retiredIds: ['check-1'] }
-  assert.deepEqual(migrate(progress, newer), { ...progress, rulesVersion: newer.rulesVersion })
+  assert.deepEqual(migrate(progress, newer), { ...expected, rulesVersion: 'diagnostic-2' })
   assert.throws(() => advance(progress, run, newer), InvalidProgress)
 })
 

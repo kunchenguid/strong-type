@@ -49,14 +49,16 @@ export function mount(main: HTMLElement) {
     status.textContent = message
   }
 
-  async function perform(action: () => Promise<void>) {
+  async function perform(action: () => Promise<void>, savingRun = false) {
     backup.disabled = reference.disabled = retry.disabled = finish.disabled = typing.disabled = true
     try {
       await action()
     } catch (error) {
       status.textContent = error instanceof InvalidProgress
         ? 'Invalid or incompatible progress. Nothing changed.'
-        : 'Storage unavailable. Changes not saved. You can still practice.'
+        : savingRun
+          ? 'Run not saved. Retry before typing again or reloading. You can still practice.'
+          : 'Storage unavailable. Changes not saved. You can still practice.'
     } finally {
       backup.disabled = reference.disabled = false
       typing.disabled = !reference.value
@@ -90,7 +92,7 @@ export function mount(main: HTMLElement) {
     show(progress, !applied ? 'Already saved or no longer pending. Nothing added.' :
       earned.length ? `Saved locally. New unlock: ${earned.join(', ')}.` : 'Saved locally.')
   }
-  retry.onclick = () => perform(() => commit(last!))
+  retry.onclick = () => perform(() => commit(last!), true)
   finish.onclick = () => {
     if (start === undefined) return
     // Count final code points only; clear input before waiting for storage.
@@ -113,10 +115,10 @@ export function mount(main: HTMLElement) {
       if (!id) return
       last = summary
       await commit(summary)
-    }).then(() => reference.focus())
+    }, true).then(() => reference.focus())
   }
   main.querySelector<HTMLButtonElement>('#export')!.onclick = () => perform(async () => {
-    const progress = await save.load()
+    const progress = await save.backup()
     const link = document.createElement('a')
     link.download = 'progress.json'
     link.href = URL.createObjectURL(new Blob([JSON.stringify(progress)], { type: 'application/json' }))

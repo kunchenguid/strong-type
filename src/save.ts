@@ -25,11 +25,12 @@ function open() {
 
 // A synchronous transform keeps the transaction active. Even a successful
 // put can still abort (for example on quota), so report only on commit.
-async function transaction<T>(transform: (raw: unknown) => { state: State; result: T }) {
+async function transaction<T>(transform: (raw: unknown) => { state?: State; result: T },
+  mode: IDBTransactionMode = 'readwrite') {
   const db = await open()
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(storeName, 'readwrite')
+      const tx = db.transaction(storeName, mode)
       const store = tx.objectStore(storeName)
       let result: T
       let failure: unknown
@@ -40,7 +41,7 @@ async function transaction<T>(transform: (raw: unknown) => { state: State; resul
         try {
           const change = transform(read.result)
           result = change.result
-          store.put(change.state, 'current')
+          if (change.state) store.put(change.state, 'current')
         } catch (error) {
           failure = error
           tx.abort()
@@ -53,8 +54,9 @@ async function transaction<T>(transform: (raw: unknown) => { state: State; resul
 }
 
 export function saves(rules: ProgressRules) {
-  function change<T>(apply: (state: State) => T) {
+  function change<T>(apply: (state: State) => { result: T; changed?: boolean }, backup = false) {
     return transaction(raw => {
+      let migrated = false
       let state: State = { progress: empty(rules), pending: [] }
       if (raw !== undefined) {
         if (!raw || typeof raw !== 'object' || !('progress' in raw) || !('pending' in raw) ||
@@ -64,10 +66,12 @@ export function saves(rules: ProgressRules) {
         const progress = migrate(raw.progress, rules)
         // A stale tab cannot apply a run under another rule revision.
         const sameRules = (raw.progress as Progress).rulesVersion === rules.rulesVersion
+        migrated = !sameRules || (raw.progress as Progress).version !== 2
         state = { progress, pending: sameRules ? raw.pending : [] }
       }
-      return { state, result: apply(state) }
-    })
+      const { result, changed } = apply(state)
+      return { state: !backup && (changed || migrated) ? state : undefined, result }
+    }, backup ? 'readonly' : 'readwrite')
   }
 
   function replace(progress: Progress) {
@@ -75,19 +79,20 @@ export function saves(rules: ProgressRules) {
   }
 
   return {
-    load: () => change(state => state.progress),
+    load: () => change(state => ({ result: state.progress })),
+    backup: () => change(state => ({ result: state.progress }), true),
     begin: () => change(state => {
       const id = crypto.randomUUID()
       state.pending = [...state.pending, id].slice(-capacity)
-      return id
+      return { result: id, changed: true }
     }),
     complete: (run: RunSummaryV1) => change(state => {
       const index = state.pending.indexOf(run.localRunId)
-      if (index < 0) return { progress: state.progress, earned: [], applied: false }
+      if (index < 0) return { result: { progress: state.progress, earned: [], applied: false } }
       const result = advance(state.progress, run, rules)
       state.pending.splice(index, 1)
       state.progress = result.progress
-      return { ...result, applied: true }
+      return { result: { ...result, applied: true }, changed: true }
     }),
     reset: () => replace(empty(rules)),
     async restore(file: File) {
