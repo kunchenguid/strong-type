@@ -1,4 +1,4 @@
-import { exercise, rankingRules } from './exercise'
+import { boardId, exercise, rankingRules, validReceipt } from './exercise'
 import type { TotalsV1 } from './run'
 
 interface Place { rank: number; alias: string; score: number }
@@ -55,6 +55,10 @@ export function board(section: HTMLElement) {
   section.querySelector('button#refresh')!.addEventListener('click', refresh)
   section.querySelector('button#remove')!.addEventListener('click', async () => {
     const value = receipt.value
+    if (!validReceipt(value)) {
+      removed.textContent = 'Enter a 64-character receipt using only 0–9 and a–f.'
+      return
+    }
     removed.textContent = 'Removing…'
     try {
       const result = await api<{ ok: boolean }>('remove', { receipt: value })
@@ -76,7 +80,10 @@ export function board(section: HTMLElement) {
       upload.textContent = 'Requesting a ranked start…'
       try {
         const { ticket } = await api<{ ticket: string }>('start', {})
-        if (!ticket) throw new Error()
+        if (typeof ticket !== 'string' || !ticket.startsWith(`${boardId}.`)) {
+          upload.textContent = 'Ranking version mismatch. Reload before trying again.'
+          return
+        }
         upload.textContent = 'Type the fixed reference now. Finish within two minutes or cancel to keep this run private.'
         return ticket
       } catch {
@@ -93,7 +100,7 @@ export function board(section: HTMLElement) {
       try {
         const result = await api<{ alias: string; score: number; receipt: string }>('finish',
           { ticket, entered, matching, elapsedMs })
-        if (!result.receipt || !result.alias || !Number.isInteger(result.score)) throw new Error()
+        if (!validReceipt(result.receipt) || !result.alias || !Number.isInteger(result.score)) throw new Error()
         const item = document.createElement('li')
         const code = document.createElement('code')
         // Keep long capabilities selectable without widening a narrow screen.

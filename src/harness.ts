@@ -81,7 +81,6 @@ export function mount(main: HTMLElement) {
 
   ranking.rank.onclick = () => {
     if (ticket) {
-      status.textContent = start === undefined ? 'Ready for practice.' : 'Practice in progress.'
       ticket = undefined
       ranking.rank.textContent = 'Rank one run'
       ranking.rank.disabled = reference.disabled = backup.disabled = start !== undefined
@@ -102,11 +101,14 @@ export function mount(main: HTMLElement) {
   typing.oninput = () => {
     if (start === undefined) {
       ranking.rank.disabled = !ticket
-      status.textContent = ticket ? 'Ranked run in progress.' : 'Practice in progress.'
+      status.textContent = 'Run in progress. Checking local storage…'
       start = performance.now()
       backup.disabled = retry.disabled = reference.disabled = true
-      pending = save.begin().catch(() => {
-        status.textContent = 'Storage unavailable. This practice run will not be saved.'
+      pending = save.begin().then(id => {
+        status.textContent = 'Ready to save locally on Finish.'
+        return id
+      }).catch(() => {
+        status.textContent = 'Storage unavailable. This run will not be saved locally.'
         return null
       })
     }

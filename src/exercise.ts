@@ -17,3 +17,8 @@ export const rankingRules: RulesV1 = {
     score: ({ unitCount }, { matching }) => Math.floor(100 * matching / unitCount),
   },
 }
+
+export const boardId = `${exercise.exerciseId}:${rankingRules.rulesVersion}`
+export function validReceipt(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+}

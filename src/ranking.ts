@@ -1,4 +1,4 @@
-import { exercise, lifetime, rankingRules } from './exercise.ts'
+import { boardId, exercise, lifetime, rankingRules, validReceipt } from './exercise.ts'
 import type { TotalsV1 } from './run'
 
 interface Statement {
@@ -9,7 +9,6 @@ interface Statement {
 }
 export interface Database { prepare(sql: string): Statement }
 
-const board = `${exercise.exerciseId}:${rankingRules.rulesVersion}`
 const retention = 30 * 86400_000
 const animals = ['Otter', 'Heron', 'Robin', 'Panda', 'Finch', 'Koala', 'Puffin', 'Lynx']
 const encoder = new TextEncoder()
@@ -86,19 +85,19 @@ export async function ranking(request: Request, db: Database, key: CryptoKey, he
     if (operation === 'board') {
       const { results } = await db.prepare(`SELECT alias, score FROM ranked_run
         WHERE board=? AND expires>? ORDER BY score DESC, nonce LIMIT 20`)
-        .bind(board, Date.now()).all<{ alias: string; score: number }>()
+        .bind(boardId, Date.now()).all<{ alias: string; score: number }>()
       return reply(results.map(({ alias, score }, i) => ({ rank: i + 1, alias, score })))
     }
     const body = await parse(request)
     const fields = Object.keys(body).length
     if (operation === 'start') {
       requireValid(fields === 0)
-      const payload = `${board}.${Date.now()}.${crypto.randomUUID()}`
+      const payload = `${boardId}.${Date.now()}.${crypto.randomUUID()}`
       return reply({ ticket: `${payload}.${await sign(key, payload)}` })
     }
     if (operation === 'remove') {
       const { receipt } = body
-      requireValid(fields === 1 && typeof receipt === 'string' && /^[a-f0-9]{64}$/.test(receipt))
+      requireValid(fields === 1 && validReceipt(receipt))
       await db.prepare(`UPDATE ranked_run SET board=NULL, score=NULL, alias=NULL,
         receipt_hash=NULL, expires=ticket_end WHERE receipt_hash=?`).bind(await hash(receipt)).run()
       return reply({ ok: true })
@@ -109,7 +108,7 @@ export async function ranking(request: Request, db: Database, key: CryptoKey, he
     const totals: TotalsV1 = { entered, matching, elapsedMs }
     requireValid(rankingRules.accepts(exercise, totals))
     const [revision, time, nonce, signature, extra] = ticket.split('.')
-    requireValid(revision === board && time && nonce && signature && extra === undefined && /^[a-f0-9]{64}$/.test(signature))
+    requireValid(revision === boardId && time && nonce && signature && extra === undefined && /^[a-f0-9]{64}$/.test(signature))
     const bytes = Uint8Array.from(signature.match(/../g)!, pair => parseInt(pair, 16))
     requireValid(await crypto.subtle.verify('HMAC', key, bytes, encoder.encode(`${revision}.${time}.${nonce}`)))
     const now = Date.now()
@@ -126,7 +125,7 @@ export async function ranking(request: Request, db: Database, key: CryptoKey, he
       (nonce,ticket_end,expires,board,score,alias,receipt_hash)
       SELECT ?,?,?,?,?,?,? WHERE unixepoch('subsec') * 1000 < ? AND EXISTS (SELECT 1 FROM ranking_gate WHERE singleton=1 AND enabled=1)
       ON CONFLICT(nonce) DO NOTHING RETURNING nonce`)
-      .bind(nonce, end, suspicious ? end : now + retention, suspicious ? null : board,
+      .bind(nonce, end, suspicious ? end : now + retention, suspicious ? null : boardId,
         suspicious ? null : score, suspicious ? null : name, suspicious ? null : await hash(receipt), end).first()
     if (!inserted) return reject(409)
     return suspicious ? reject(422) : reply({ alias: name, score, receipt })
