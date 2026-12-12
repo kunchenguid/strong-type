@@ -119,44 +119,69 @@ export async function mountJourney(root: HTMLElement, games: Games) {
   }
 
   // Swap the stage's single view. The outgoing picture stays on top while the next one grows in,
-  // so there is never a blank frame; without motion the swap is immediate.
-  function show(element: HTMLElement, dispose?: () => void, kind: 'push' | 'pull' | 'fade' | 'none' = 'fade', origin = '50% 40%') {
+  // so there is never a blank frame; without motion the swap is immediate. The move starts once the
+  // caller has filled the new view (its height is only known then). A held swap keeps the outgoing
+  // picture whole until reveal(), for scenes that load first.
+  let holding: (() => void) | undefined
+  function show(element: HTMLElement, dispose?: () => void, kind: 'push' | 'pull' | 'fade' | 'none' = 'fade',
+    origin = '50% 40%', held = false) {
     skip?.()
+    holding?.()
     generation++
     fx.clear()
     const old = current
     current = { element, dispose, origin }
     const from = view.getBoundingClientRect().height
     view.append(element)
-    if (!old) return
-    if (kind === 'none' || !motion()) {
+    if (!old) return () => {}
+    const drop = () => {
       old.element.remove()
       old.dispose?.()
-      return
+    }
+    if (kind === 'none' || !motion()) {
+      if (!held) {
+        drop()
+        return () => {}
+      }
     }
     const top = old.element.offsetTop
     old.element.classList.add('sky-leaving')
     old.element.style.top = `${top}px`
     old.element.inert = true
     view.append(old.element)
-    const to = element.getBoundingClientRect().height
-    element.style.transformOrigin = origin
-    old.element.style.transformOrigin = origin
-    const out = kind === 'push' ? [{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.28)', offset: .5 }, { opacity: 0, transform: 'scale(1.74)' }]
-      : kind === 'pull' ? [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.82)' }]
-      : [{ opacity: 1 }, { opacity: 0 }]
-    const fade = old.element.animate(out, { duration: kind === 'fade' ? 260 : 440, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' })
-    element.animate(kind === 'push' ? [{ transform: 'scale(.92)', opacity: .4 }, { transform: 'none', opacity: 1 }]
-      : kind === 'pull' ? [{ transform: 'scale(1.2)', opacity: 0 }, { transform: 'none', opacity: 1 }]
-      : [{ opacity: 0 }, { opacity: 1 }], { duration: kind === 'fade' ? 260 : 520, easing: glide })
-    view.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 420, easing: glide })
-    if (kind === 'push') flash(origin)
-    const done = () => {
-      old.element.remove()
-      old.dispose?.()
+    view.style.height = `${from}px`
+    let started = false
+    const reveal = () => {
+      if (started) return
+      started = true
+      if (holding === release) holding = undefined
+      view.style.height = ''
+      if (kind === 'none' || !motion() || !element.isConnected) return drop()
+      const to = element.getBoundingClientRect().height
+      element.style.transformOrigin = origin
+      old.element.style.transformOrigin = origin
+      const out = kind === 'push' ? [{ opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.28)', offset: .5 }, { opacity: 0, transform: 'scale(1.74)' }]
+        : kind === 'pull' ? [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.82)' }]
+        : [{ opacity: 1 }, { opacity: 0 }]
+      const fade = old.element.animate(out, { duration: kind === 'fade' ? 260 : 440, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' })
+      element.animate(kind === 'push' ? [{ transform: 'scale(.92)', opacity: .4 }, { transform: 'none', opacity: 1 }]
+        : kind === 'pull' ? [{ transform: 'scale(1.2)', opacity: 0 }, { transform: 'none', opacity: 1 }]
+        : [{ opacity: 0 }, { opacity: 1 }], { duration: kind === 'fade' ? 260 : 520, easing: glide })
+      if (Math.abs(to - from) > 1) view.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 420, easing: glide })
+      if (kind === 'push') flash(origin)
+      fade.onfinish = drop
+      fade.oncancel = drop
     }
-    fade.onfinish = done
-    fade.oncancel = done
+    // A newer swap or leaving the stage ends a hold at once.
+    const release = () => {
+      started = true
+      holding = undefined
+      view.style.height = ''
+      drop()
+    }
+    holding = release
+    if (!held) queueMicrotask(reveal)
+    return reveal
   }
   function flash(origin: string) {
     const glow = node('div', '', 'sky-flash')
@@ -201,6 +226,7 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const shown = chapter ?? (next ? chapterOf(next) : chapters.length - 1)
     heading(`Chapter ${shown + 1} / 6`, chapters[shown]!, true)
     const element = node('div', '', 'sky-mapview')
+    element.dataset.chapter = String(shown)
     const scene = node('div', '', 'sky-map')
     if (finished) scene.classList.add('sky-complete')
     const art = node('img', '', 'sky-art')
@@ -358,6 +384,8 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     dialog.onclose = () => frame()?.contentDocument?.querySelector<HTMLElement>('.screen')?.focus({ preventScroll: true })
     const fail = () => {
       if (generation !== token) return
+      reveal()
+      frame()?.remove()
       loading.replaceChildren(`Could not load ${level.name}.`)
       loading.append(button('Try again', () => play(level, free), 'sky-act sky-primary', 'retry'), button('Map', () => map(), 'sky-act', 'map'))
       loading.classList.add('sky-failed')
@@ -365,16 +393,19 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const slow = setTimeout(() => {
       if (generation === token && !scene.classList.contains('sky-ready')) loading.append(button('Back to map', () => map(), 'sky-act', 'map'))
     }, 12000)
-    show(element, () => {
+    // Keep the warm-up's last picture until the game has drawn, with a way back on a slow or failed load.
+    const reveal = show(element, () => {
       clearTimeout(slow)
+      clearTimeout(patience)
       frameCleanup?.()
-    }, 'fade')
-    scene.append(loading)
+    }, 'fade', undefined, true)
+    const patience = setTimeout(() => { if (generation === token) reveal() }, 2500)
     frameCleanup = game(scene, {
       onReady() {
         if (generation !== token) return
         scene.classList.add('sky-ready')
         loading.remove()
+        reveal()
         animate(frame(), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 300)
       },
       onError: fail,
@@ -403,14 +434,28 @@ export async function mountJourney(root: HTMLElement, games: Games) {
         const before = progress
         tryKey.hidden = true
         hint.textContent = ''
-        const landing = new Promise(resolve => setTimeout(resolve, motion() ? finales[level.id].landing : 0))
+        // The scene's own flourish plays over its landing, before the stage takes over.
+        const finale = finales[level.id], box = stage.getBoundingClientRect(), outer = scene.getBoundingClientRect()
+        const inner = frame()?.contentDocument?.querySelector('.screen')?.getBoundingClientRect()
+        const top = outer.top + (inner?.top ?? 0), height = inner?.height ?? outer.height
+        fx.impact(finale.impact, { x: (outer.left + (inner?.left ?? 0) - box.left) / box.width, y: (top - box.top) / box.height,
+          w: (inner?.width ?? outer.width) / box.width, h: Math.min(height, box.bottom - top) / box.height }, settingOf(level).colors, finale.shape)
+        const landing = new Promise(resolve => setTimeout(resolve, motion() ? finale.landing : 0))
         void Promise.all([store.update(level, result), landing]).then(([outcome]) => {
-          if (generation !== pending) return
           progress = outcome.progress
+          if (generation !== pending) {
+            // The player left during the landing: keep the saved finish, skip only the celebration.
+            wallet()
+            const shown = current?.element.dataset.chapter
+            if (shown !== undefined) map(Number(shown), 'none')
+            return
+          }
           celebrate(level, result, outcome, before, difficult, element, scene, frame())
         })
       },
     }, free)
+    // The game replaces the scene's children with its frame, so the loading line goes on top after.
+    if (!scene.classList.contains('sky-ready')) scene.append(loading)
     into()
   }
 
@@ -433,6 +478,11 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const sceneTop = screen ? screen.getBoundingClientRect().top + (frame!.contentWindow!.scrollY ?? 0) : 0
     const sceneHeight = screen?.getBoundingClientRect().height ?? 0
     doc?.body.classList.add('landed')
+    // Taps and keys now skip the celebration instead of reaching the finished game.
+    if (frame) {
+      frame.inert = true
+      frame.style.pointerEvents = 'none'
+    }
     element.querySelector('.sky-coach')?.remove()
 
     const won = node('div', '', 'sky-won')
@@ -571,6 +621,10 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const hurry = (event: Event) => {
       if (event instanceof KeyboardEvent && ['Tab', 'Shift'].includes(event.key)) return
       finishNow()
+      // A tap on the picture would leave focus nowhere; keep it on Next for the keyboard.
+      if (!(event instanceof KeyboardEvent)) setTimeout(() => {
+        if (document.activeElement === document.body && advance.isConnected) advance.focus({ preventScroll: true })
+      })
     }
     function finishNow() {
       for (const animation of [...stage.getAnimations({ subtree: true }), ...veil.getAnimations({ subtree: true })]) animation.finish()
@@ -597,6 +651,8 @@ export async function mountJourney(root: HTMLElement, games: Games) {
   // ---- Next stop ----
   // Pull back to the trail, light the new segment, then dive through the next key into its warm-up.
   function travel(level: Level) {
+    // Ignore a second Next press: the outgoing view takes no input once the move starts.
+    if (current) current.element.inert = true
     if (!motion()) return lesson(level, 'none')
     skip?.()
     const chapter = chapterOf(level)
@@ -673,11 +729,11 @@ export async function mountJourney(root: HTMLElement, games: Games) {
   // ---- Collection ----
   function collection() {
     skip?.()
-    const back = current
+    if (stage.querySelector('.sky-book')) return
     const keys = skillCount(progress)
-    const book = node('div', '', 'sky-book')
-    book.setAttribute('role', 'dialog')
-    book.setAttribute('aria-modal', 'true')
+    // A native modal dialog keeps focus inside and the stage underneath out of reach.
+    const book = document.createElement('dialog')
+    book.className = 'sky-book'
     book.setAttribute('aria-labelledby', 'sky-book-title')
     const head = node('div', '', 'sky-book-head')
     const name = node('h2', `Your Skill Keys · ${keys} / 12`)
@@ -728,21 +784,18 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     book.append(node('p', 'Finishing at any pace still opens the next game. Skill Keys replace new stars and badges.', 'sky-note'))
     const first = skills.find(skill => (progress.skills[skill.id]?.length ?? 0) === 1) ?? skills.find(skill => !progress.skills[skill.id]?.length) ?? skills[0]
     select(first.id)
-    if (back) back.element.inert = true
     stage.append(book)
-    stage.style.minHeight = `${Math.min(book.scrollHeight, 900)}px`
+    book.showModal()
     animate(book, [{ opacity: 0, transform: 'translateY(8%) scale(.96)' }, { opacity: 1, transform: 'none' }], 320, 0, spring)
     tiles.forEach((tile, i) => animate(tile, [{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1' }], 260, 60 + i * 28, spring))
     name.focus({ preventScroll: true })
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') shut() }
-    book.addEventListener('keydown', onKey)
-    function shut() {
-      if (back) back.element.inert = false
-      stage.style.minHeight = ''
+    book.addEventListener('close', () => {
       book.remove()
       keysButton.focus({ preventScroll: true })
+    })
+    function shut() {
+      if (book.open) book.close()
     }
-    into()
   }
 
   async function checkKeyboard() {
@@ -750,14 +803,18 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const element = node('div', '', 'sky-board')
     const host = node('div', '', 'sky-deck')
     element.append(host)
-    show(element, undefined, 'fade')
+    const reveal = show(element, undefined, 'fade', undefined, true)
+    const token = generation
     const { mount } = await import('../shell')
-    if (host.isConnected) mount(host)
+    if (generation !== token) return
+    mount(host)
+    reveal()
   }
 
   map(undefined, 'none')
   return () => {
     skip?.()
+    holding?.()
     current?.dispose?.()
     fx.clear()
     stage.remove()

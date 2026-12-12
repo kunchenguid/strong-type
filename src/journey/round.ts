@@ -113,10 +113,11 @@ export async function start(frame: RoundFrame) {
   }
   const cleanup = await load()
   if (!frame.isConnected) return cleanup?.()
-  const resize = new ResizeObserver(() => {
-    frame.style.height = `${Math.ceil(document.body.getBoundingClientRect().height)}px`
-  })
+  const fit = () => { frame.style.height = `${Math.ceil(document.body.getBoundingClientRect().height)}px` }
+  const resize = new ResizeObserver(fit)
   resize.observe(document.body)
+  // Size the frame before onReady so the stage's move into play grows to the scene's real height.
+  fit()
   const screen = document.querySelector<HTMLElement>('.screen')!
   const pause = () => document.querySelector<HTMLElement>('.screen')?.blur()
   window.addEventListener('blur', pause)

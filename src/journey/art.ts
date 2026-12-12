@@ -1,6 +1,6 @@
 import { chapterOf, route } from './route.ts'
 import type { Level, LevelId } from './route.ts'
-import type { Shape } from './fx.ts'
+import type { Impact, Shape } from './fx.ts'
 
 const pictures = import.meta.glob<string>('./art/chapter-*.webp', { eager: true, query: '?url', import: 'default' })
 export const chapterArt = (chapter: number) => pictures[`./art/chapter-${chapter + 1}.webp`]!
@@ -23,32 +23,32 @@ export const settings = [
 export const settingOf = (level: Level) => settings[chapterOf(level)]!
 
 // The headline that lands with the emblem, in each game's own words. Landing is how long the
-// game's own ending plays before the stage dims it.
-export const finales: Record<LevelId, { title: string; landing: number }> = {
-  'balloon-bop': { title: 'All eight up!', landing: 650 },
-  'obby-climb': { title: 'Summit reached!', landing: 900 },
-  'block-miner': { title: 'Gems mined!', landing: 600 },
-  'tile-drop': { title: 'Tower built!', landing: 700 },
-  'stage-beat': { title: 'Encore!', landing: 700 },
-  'beat-jump': { title: 'Stuck the landing!', landing: 900 },
-  'rhythm-duel': { title: 'Duel won!', landing: 800 },
-  'ninja-signs': { title: 'Wind move!', landing: 900 },
-  'garden-grow': { title: 'Garden in bloom!', landing: 800 },
-  'critter-catch': { title: 'All caught!', landing: 700 },
-  'lawn-guard': { title: 'Lawn saved!', landing: 700 },
-  'fishing-pier': { title: 'Big catch!', landing: 800 },
-  'lane-runner': { title: 'Finish line!', landing: 800 },
-  'four-elements': { title: 'Elements united!', landing: 800 },
-  'crew-tasks': { title: 'Tasks complete!', landing: 700 },
-  'ink-turf': { title: 'Turf painted!', landing: 800 },
-  'ring-rush': { title: 'Ring rush!', landing: 700 },
-  'spell-duel': { title: 'Spell cast!', landing: 900 },
-  'dungeon-rooms': { title: 'Dungeon cleared!', landing: 800 },
-  'order-up': { title: 'Order up!', landing: 700 },
-  'microgame-rush': { title: 'Rush complete!', landing: 900 },
-  'kart-dash': { title: 'Checkered flag!', landing: 1100 },
-  'web-swing': { title: 'Swung home!', landing: 1000 },
-  'beam-clash': { title: 'Beam victory!', landing: 1100 },
+// game's own ending plays before the stage dims it; impact is the scene's own flourish as it does.
+export const finales: Record<LevelId, { title: string; landing: number; impact: Impact; shape?: Shape }> = {
+  'balloon-bop': { title: 'All eight up!', landing: 650, impact: 'glint' },
+  'obby-climb': { title: 'Summit reached!', landing: 900, impact: 'rise', shape: 'block' },
+  'block-miner': { title: 'Gems mined!', landing: 600, impact: 'rain', shape: 'block' },
+  'tile-drop': { title: 'Tower built!', landing: 700, impact: 'rain', shape: 'block' },
+  'stage-beat': { title: 'Encore!', landing: 700, impact: 'rise', shape: 'note' },
+  'beat-jump': { title: 'Stuck the landing!', landing: 900, impact: 'rings' },
+  'rhythm-duel': { title: 'Duel won!', landing: 800, impact: 'rise', shape: 'note' },
+  'ninja-signs': { title: 'Wind move!', landing: 900, impact: 'trail' },
+  'garden-grow': { title: 'Garden in bloom!', landing: 800, impact: 'rise', shape: 'leaf' },
+  'critter-catch': { title: 'All caught!', landing: 700, impact: 'rings' },
+  'lawn-guard': { title: 'Lawn saved!', landing: 700, impact: 'rise', shape: 'leaf' },
+  'fishing-pier': { title: 'Big catch!', landing: 800, impact: 'rings' },
+  'lane-runner': { title: 'Finish line!', landing: 800, impact: 'trail' },
+  'four-elements': { title: 'Elements united!', landing: 800, impact: 'rings' },
+  'crew-tasks': { title: 'Tasks complete!', landing: 700, impact: 'glint' },
+  'ink-turf': { title: 'Turf painted!', landing: 800, impact: 'rain', shape: 'drop' },
+  'ring-rush': { title: 'Ring rush!', landing: 700, impact: 'rings' },
+  'spell-duel': { title: 'Spell cast!', landing: 900, impact: 'glint' },
+  'dungeon-rooms': { title: 'Dungeon cleared!', landing: 800, impact: 'rain', shape: 'star' },
+  'order-up': { title: 'Order up!', landing: 700, impact: 'rise', shape: 'drop' },
+  'microgame-rush': { title: 'Rush complete!', landing: 900, impact: 'rings' },
+  'kart-dash': { title: 'Checkered flag!', landing: 1100, impact: 'trail' },
+  'web-swing': { title: 'Swung home!', landing: 1000, impact: 'glint' },
+  'beam-clash': { title: 'Beam victory!', landing: 1100, impact: 'glint' },
 }
 
 export const icons = {

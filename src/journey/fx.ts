@@ -13,8 +13,11 @@ export function play(target: Element | null | undefined, frames: Keyframe[], dur
 }
 
 export type Shape = 'tape' | 'star' | 'streak' | 'ring' | 'block' | 'note' | 'leaf' | 'drop' | 'check'
+// A scene's own landing flourish: a shine across it, a skid trail, things rising or falling, or ripples.
+export type Impact = 'glint' | 'trail' | 'rise' | 'rain' | 'rings'
+type Drawn = Shape | 'glint' | 'skid'
 type Particle = {
-  shape: Shape; color: string; x: number; y: number; dx: number; dy: number; grav: number
+  shape: Drawn; color: string; x: number; y: number; dx: number; dy: number; grav: number
   size: number; turn: number; spin: number; born: number; life: number
 }
 
@@ -43,6 +46,18 @@ export function confetti(canvas: HTMLCanvasElement) {
     c.fillStyle = c.strokeStyle = item.color
     const s = item.size
     switch (item.shape) {
+      case 'glint': {
+        const band = c.createLinearGradient(-s * .3, 0, s * .3, 0)
+        band.addColorStop(0, '#ffffff00'); band.addColorStop(.5, '#ffffffd0'); band.addColorStop(1, '#ffffff00')
+        c.fillStyle = band
+        c.fillRect(-s * .3, -s * 1.3, s * .6, s * 2.6); break
+      }
+      case 'skid': {
+        // The trail stretches back to where the particle started.
+        const tail = item.dx * ease * width / scale
+        c.globalAlpha *= .8
+        c.fillRect(-tail, -s * .14, tail, s * .28); break
+      }
       case 'ring':
         c.lineWidth = (1 - t) * 6
         c.beginPath(); c.arc(0, 0, s * ease, 0, Math.PI * 2); c.stroke(); break
@@ -115,6 +130,31 @@ export function confetti(canvas: HTMLCanvasElement) {
             dy: -.38 - Math.random() * .6, grav: .62 + Math.random() * .5, size: 6 + Math.random() * 8, turn: r * 7,
             spin: 3 + Math.random() * 9, born: clock + delay + side * 23 + Math.random() * 130, life: 1050 + r * 435 })
         }
+      }
+      start()
+    },
+    // The landing flourish over a box of the stage, in fractions of its width and height.
+    impact(kind: Impact, box: { x: number; y: number; w: number; h: number }, colors: string[], shape: Shape = 'star', delay = 0) {
+      if (!motion() || !context) return
+      const at = (part: Partial<Particle>) => particles.push({ shape: 'star', color: colors[0]!, x: 0, y: 0, dx: 0, dy: 0, grav: 0,
+        size: 8, turn: 0, spin: 0, born: clock + delay, life: 600, ...part })
+      const scale = canvas.width / (canvas.height || 1)
+      if (kind === 'glint') at({ shape: 'glint', color: '#fff', x: box.x - .05, y: box.y + box.h / 2, dx: box.w + .1,
+        size: box.h * 1000 / scale * .7, turn: .45, life: 520 })
+      if (kind === 'trail') for (const [i, lane] of [.72, .86].entries()) {
+        at({ shape: 'skid', color: '#2b2246', x: box.x, y: box.y + box.h * lane, dx: box.w, size: 9, life: 560, born: clock + delay + i * 50 })
+        for (let p = 0; p < 6; p++) at({ shape: 'drop', color: '#ffffffb0', x: box.x + box.w * (.15 + p * .14), y: box.y + box.h * lane,
+          dy: -.03 - Math.random() * .03, size: 6 + Math.random() * 6, life: 420, born: clock + delay + 60 + p * 60 })
+      }
+      if (kind === 'rise' || kind === 'rain') for (let i = 0; i < 18; i++) {
+        const up = kind === 'rise'
+        at({ shape, color: colors[i % colors.length]!, x: box.x + box.w * Math.random(), y: up ? box.y + box.h : box.y,
+          dy: (up ? -1 : 1) * box.h * (.55 + Math.random() * .4), grav: up ? 0 : .05, size: 6 + Math.random() * 7,
+          turn: Math.random() * 6, spin: 2 + Math.random() * 3, life: 650 + Math.random() * 250, born: clock + delay + Math.random() * 200 })
+      }
+      if (kind === 'rings') for (let i = 0; i < 3; i++) {
+        at({ shape: 'ring', color: colors[i % colors.length]!, x: box.x + box.w / 2, y: box.y + box.h / 2, size: 90 + i * 70,
+          life: 620, born: clock + delay + i * 120 })
       }
       start()
     },

@@ -246,9 +246,12 @@ button.sky-tally:hover { filter: brightness(1.15); }
 
 /* Collection */
 .sky-book {
-  position: absolute; inset: 0; z-index: 10; overflow: auto; text-align: left;
-  padding: clamp(12px, 2.4cqw, 24px); background: linear-gradient(#544197, #24204f);
+  container-type: inline-size;
+  box-sizing: border-box; width: min(900px, calc(100vw - 16px)); max-height: calc(100dvh - 32px);
+  margin: auto; border: 0; border-radius: clamp(14px, 2.6vw, 24px); overflow: auto; text-align: left; color: #fff9e7;
+  padding: clamp(12px, 2.4vw, 24px); background: linear-gradient(#544197, #24204f); box-shadow: 0 18px 40px #0008;
 }
+.sky-book::backdrop { background: #15132fb3; }
 .sky-book-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .sky-book h2 { margin: 0; font-size: clamp(18px, 3.4cqw, 28px); color: var(--gold); outline: none; }
 .sky-rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
