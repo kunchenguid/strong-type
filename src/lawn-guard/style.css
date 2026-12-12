@@ -1,7 +1,7 @@
 .lawn {
   container-type: inline-size;
 }
-.lawn * {
+.lawn .deck * {
   box-sizing: border-box;
 }
 .lawn svg {
@@ -25,7 +25,7 @@
   justify-content: center;
   gap: 9px 25px;
   flex-wrap: wrap;
-  padding: 5px 0 9px;
+  padding: 5px 10px 9px;
   color: inherit;
   font-size: 15px;
 }

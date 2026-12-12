@@ -1,19 +1,6 @@
 import { mountDeck } from './deck'
 
 export function mount(main: HTMLElement) {
-  const lawn = new URLSearchParams(location.search).get('game') === 'lawn-guard'
-  if (lawn) {
-    void import('./lawn').then(({ mountLawn }) => mountLawn(main))
-  } else {
-    keyboardCheck(main)
-  }
-  const link = document.createElement('a')
-  link.href = lawn ? '/' : '?game=lawn-guard'
-  link.textContent = lawn ? 'Keyboard check' : 'Play Lawn Guard'
-  document.querySelector('footer')!.prepend(link, ' · ')
-}
-
-function keyboardCheck(main: HTMLElement) {
   const title = document.createElement('h1')
   title.className = 'wordmark'
   title.textContent = 'Strong Type'

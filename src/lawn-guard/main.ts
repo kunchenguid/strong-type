@@ -1,6 +1,6 @@
-import { mountDeck } from './deck'
-import { g, use, path, oval, text, bunch, rn, center, px, wx, paint, wordSign } from './lawn-art'
-import './lawn.css'
+import { mountDeck } from '../deck'
+import { g, use, path, oval, text, bunch, rn, center, px, wx, paint, wordSign } from './art'
+import './style.css'
 
 const banks = {
   3: ['bud', 'bee', 'sun', 'sky', 'dew', 'elm', 'fly', 'bug', 'pot', 'dig'],
@@ -9,8 +9,7 @@ const banks = {
 }
 const order = [2, 0, 3, 1, 4]
 
-export function mountLawn(main: HTMLElement) {
-  main.classList.add('lawn')
+function mountLawn(main: HTMLElement) {
   const stage = document.createElement('div')
   stage.className = 'lg-stage'
   stage.innerHTML = `<svg class="lg-art" viewBox="0 0 750 260" xmlns="http://www.w3.org/2000/svg" width="100%" role="img" aria-label="Five garden rows. Type the gold word to send a shell walker back." stroke-linecap="round" stroke-linejoin="round">${paint()}</svg><div class="lg-finish" hidden><strong></strong><span></span><div><button type="button" class="lg-again">Play again</button><button type="button" class="lg-practice">Practice misses</button></div></div>`
@@ -51,22 +50,12 @@ export function mountLawn(main: HTMLElement) {
     caption = find('.how-to'),
     art = find('.lg-art')
 
-  main.insertAdjacentHTML(
-    'beforeend',
-    `<div class="lg-tools" aria-label="Round setup. Changing a setting starts a new round.">
-<div role="group" aria-label="Letters per word"><span>Letters per word</span><button type="button" data-field="lettersPerWord" data-value="3">3</button><button type="button" data-field="lettersPerWord" data-value="4">4</button><button type="button" data-field="lettersPerWord" data-value="5">5</button></div>
-<div role="group" aria-label="Words per round"><span>Words per round</span><button type="button" data-field="wordsPerRound" data-value="5">5</button><button type="button" data-field="wordsPerRound" data-value="10">10</button></div>
-<button type="button" class="lg-reset">Restart</button>
-</div>
-`,
-  )
-  finish.addEventListener('keydown', (event) => event.stopPropagation())
   caption.setAttribute('role', 'status')
   window.addEventListener('blur', () => {
     last = 0
   })
   function find(q: string) {
-    return main.querySelector<HTMLElement>(q)!
+    return document.querySelector<HTMLElement>(q)!
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const piece = (sel: string) => art.querySelector<SVGGElement>('#lg-' + sel)!
@@ -313,7 +302,7 @@ export function mountLawn(main: HTMLElement) {
   }
 
   function start() {
-    for (const el of main.querySelectorAll<HTMLElement>('[data-field]')) {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-field]')) {
       const value = el.dataset.field === 'lettersPerWord' ? letters : count
       el.setAttribute('aria-pressed', String(value === Number(el.dataset.value)))
     }
@@ -333,3 +322,5 @@ export function mountLawn(main: HTMLElement) {
   })
   start()
 }
+
+mountLawn(document.querySelector('main')!)
