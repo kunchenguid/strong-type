@@ -4,7 +4,7 @@ const colour = (finger: number) => colours[mirror(finger)]!
 const zones = ['`1qaz', '2wsx', '3edc', '45rtfgvb', '', ' ', '67yuhjnm', '8ik,', '9ol.', "0-=p[];'/\\"]
 const shifted = '~!@#$%^&*()_+{}|:"<>?'
 const unshifted = "`1234567890-=[]\\;',./"
-export const baseKey = (key: string) => unshifted[shifted.indexOf(key)] ?? key.toLowerCase()
+export const baseKey = (key: string) => key && (unshifted[shifted.indexOf(key)] ?? key.toLowerCase())
 export const needsShift = (key: string) => key !== baseKey(key)
 const withShift = (key: string) => shifted[unshifted.indexOf(key)] ?? key.toUpperCase()
 const rows = [
