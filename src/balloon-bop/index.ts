@@ -96,7 +96,7 @@ export function mount(root: HTMLElement, hooks: Hooks = {}) {
     const key = target()
     if (!active || !key) return
     const correct = input === key
-    if (!reduce.matches) deck.feedback(input, correct)
+    deck.feedback(input, correct)
     if (drill) {
       if (correct) practiced++
       if (practiced === drill.length) drill = ''

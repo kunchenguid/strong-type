@@ -1,6 +1,12 @@
 import { baseKey, keyboard, needsShift } from './keyboard'
 import './deck.css'
 
+type Observer = { target(key: string): void; attempt(correct: boolean): void }
+let observer: Observer | undefined
+export function observeDeck(value: Observer) {
+  observer = value
+}
+
 type Scene = {
   name: string
   reference?: string
@@ -76,8 +82,9 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
   svg.onmousedown = event => event.preventDefault()
   return {
     clearShift: () => setShift(false),
-    show(text: string, cursor: number, streak: number, hits: number, attempts: number) {
+    show(text: string, cursor: number, streak: number, hits: number, attempts: number, preview = false) {
       const next = text[cursor] ?? ''
+      if (!preview) observer?.target(scene.exact ? next : next.toLowerCase())
       const key = scene.exact && needsShift(next) ? `Shift plus ${baseKey(next)}` : next
       const instruction = key ? `Type ${key === ' ' ? 'space' : key}.` : ''
       if (instruction !== cue) {
@@ -93,6 +100,7 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
       stats.textContent = `Streak ${streak}` + (attempts ? ` · ${Math.round(hits / attempts * 100)}% right` : '')
     },
     feedback(character: string, correct: boolean) {
+      observer?.attempt(correct)
       started = true
       hint.toggleAttribute('hidden', true)
       if (correct) cue = undefined

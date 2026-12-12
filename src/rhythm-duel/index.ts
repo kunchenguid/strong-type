@@ -470,7 +470,7 @@ export function mount(
         swing(0, tones[j]!)
         vocal(tones[j]!, true)
         center(tones[j]!)
-        deck.show(phrase(), j, streak, hits, tries)
+        deck.show(phrase(), j, streak, hits, tries, true)
         if (j < 3) rise(0, tones[j + 1]!, gap)
         else {
           rise(1, tones[cursor]!, gap)
