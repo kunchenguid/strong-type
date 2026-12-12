@@ -1,4 +1,5 @@
 .lawn {
+  min-height: 100vh;
   container-type: inline-size;
 }
 .lawn .deck * {
