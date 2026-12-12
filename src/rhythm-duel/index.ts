@@ -526,9 +526,10 @@ export function mount(
     const now = performance.now(),
       correct = key === phrase()[cursor],
       i = songs[round]![cursor]!
-    const pos = (now - grid) / beat(),
-      nearest = Math.round(pos)
-    const timely = nearest !== scoredBeat && Math.abs(pos - nearest) * beat() <= 130 && nearest < 12
+    const nearest = Math.round((now - grid) / beat())
+    // Compare in milliseconds: converting a 130 ms offset through fractional beats can round it up.
+    const target = grid + nearest * beat()
+    const timely = nearest !== scoredBeat && nearest < 12 && now >= target - 130 && now <= target + 130
 
     tries++
     deck.feedback(key, correct)
