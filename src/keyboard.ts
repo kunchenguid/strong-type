@@ -2,6 +2,8 @@ const colours = ['#ff5d8f', '#ffa514', '#17c3a2', '#4d8dff', '#a685ff']
 const mirror = (finger: number) => Math.min(finger, 9 - finger)
 const colour = (finger: number) => colours[mirror(finger)]!
 const zones = ['`1qaz', '2wsx', '3edc', '45rtfgvb', '', ' ', '67yuhjnm', '8ik,', '9ol.', "0-=p[];'/\\"]
+const shifted = '~!@#$%^&*()_+{}|:"<>?'
+const unshifted = "`1234567890-=[]\\;',./"
 const rows = [
   ['', 0, '`1234567890-=', 'delete', 2],
   ['tab', 1.5, 'qwertyuiop[]', '\\', 1.5],
@@ -59,7 +61,7 @@ export function keyboard(svg: SVGSVGElement, press: (character: string) => void)
       return lit ? colour(lit.finger) : 'white'
     },
     tap(character: string, correct: boolean) {
-      const group = keys.get(character)?.group
+      const group = keys.get(unshifted[shifted.indexOf(character)] ?? character)?.group
       if (!group) return
       if (correct) group.animate([{ transform: 'translateY(3px)' }, { transform: 'none' }], 110)
       else group.firstElementChild!.animate([{ fill: '#ff4b4b' }, { fill: '#ff4b4b' }], 260)

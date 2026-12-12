@@ -14,9 +14,10 @@ type Scene = {
 export function mountDeck(main: HTMLElement, scene: Scene) {
   main.innerHTML = `
     <section class="deck" aria-label="Typing keyboard">
-      <div class="screen" tabindex="0" role="application" aria-describedby="how-to">
+      <div class="screen" tabindex="0" role="application">
         <span class="focus-hint"></span>
       </div>
+      <span class="guidance" role="status" aria-atomic="true"></span>
       <div class="lane">
         <span class="name"></span>
         <div class="prompt"><i></i><b></b><span></span></div>
@@ -24,22 +25,25 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
       </div>
       <svg class="keyboard" viewBox="0 0 750 312" role="img" aria-label="US keyboard with guide hands"></svg>
     </section>
-    <p id="how-to"></p>`
+    <p class="how-to"></p>`
   const deck = main.querySelector<HTMLElement>('.deck')!
   const screen = deck.querySelector<HTMLElement>('.screen')!
   const hint = deck.querySelector('.focus-hint')!
   const stats = deck.querySelector('.stats')!
   const prompt = deck.querySelector<HTMLElement>('.prompt')!
   const current = prompt.querySelector('b')!
-  const keys = keyboard(deck.querySelector('svg')!, character => {
+  const guidance = deck.querySelector('.guidance')!
+  const svg = deck.querySelector('svg')!
+  const keys = keyboard(svg, character => {
     screen.focus({ preventScroll: true })
     scene.onKey(character)
   })
   deck.style.backgroundColor = scene.tint ?? '#1d1b3f'
-  screen.prepend(scene.content)
   screen.setAttribute('aria-label', scene.name)
   deck.querySelector('.name')!.textContent = [scene.name, scene.reference].filter(Boolean).join(' · ')
-  main.querySelector('#how-to')!.textContent = scene.howTo
+  main.querySelector('.how-to')!.textContent = scene.howTo
+  screen.prepend(scene.content)
+  let cue: string | undefined
   let started = false
   function focus(active: boolean) {
     hint.textContent = active ? 'Type the lit key to start' : started ? 'Paused. Click here to keep typing' : 'Click here, then type'
@@ -55,10 +59,16 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
     if (!event.repeat) scene.onKey(event.key.toLowerCase())
   }
   // Keep the screen focused through pointer input so a key click never pauses the scene.
-  deck.querySelector('svg')!.onmousedown = event => event.preventDefault()
+  svg.onmousedown = event => event.preventDefault()
   return {
     show(text: string, cursor: number, streak: number, hits: number, attempts: number) {
       const next = text[cursor] ?? ''
+      const instruction = next ? `Type ${next === ' ' ? 'space' : next}.` : ''
+      if (instruction !== cue) {
+        cue = instruction
+        screen.setAttribute('aria-description', `${cue} ${scene.howTo}`)
+        if (started) guidance.replaceChildren(cue)
+      }
       prompt.querySelector('i')!.textContent = text.slice(0, cursor)
       current.textContent = next === ' ' ? '␣' : next
       current.style.textDecorationColor = keys.guide(next.toLowerCase())
@@ -69,6 +79,8 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
     feedback(character: string, correct: boolean) {
       started = true
       hint.toggleAttribute('hidden', true)
+      if (correct) cue = undefined
+      else guidance.replaceChildren(`Miss. ${cue ?? ''}`)
       keys.tap(character, correct)
     },
   }
