@@ -20,7 +20,7 @@ Finished games, best first-try counts and stars are saved in your browser's own 
 - **Coaching where you stumble** - every game guides the next key on a drawn keyboard with gloves, and a second miss at the same position opens a short drill.
 - **Stars and badges** - 90% first tries earns a star on a game. Two different stars in one chapter earn that chapter's badge.
 - **Free practice** - practice a scene with its own options at any time; it cannot unlock other games.
-- **Keyboard check** - a separate page that repeats the title as a quick check of your keys.
+- **Keyboard check** - open it from the map to type the highlighted title characters and see your streak and accuracy until you reload.
 - **Private by default** - no analytics, no tracking and no input upload. See [PRIVACY.md](PRIVACY.md).
 
 ## The journey
