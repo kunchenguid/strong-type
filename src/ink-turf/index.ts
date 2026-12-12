@@ -1,5 +1,6 @@
 import { mountDeck } from '../deck'
 import { InkRun, phrases, sentence } from './run'
+import paintSheet from './paint.webp'
 import './style.css'
 
 type Hooks = {
@@ -11,6 +12,8 @@ type Hooks = {
 const rival = 'querjnzl'
 
 function arena() {
+  // The first claim must not trigger an observable asset request.
+  new Image().src = paintSheet
   const content = document.createElement('div')
   content.className = 'ink-arena'
   content.innerHTML = `

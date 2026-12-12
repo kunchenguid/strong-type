@@ -22,6 +22,8 @@ type Hooks = {
 }
 
 export function mount(root: HTMLElement, hooks: Hooks = {}) {
+  // Fetch the whole book up front so later requests cannot reveal which names were finished.
+  for (const src of Object.values(portraits)) new Image().src = src
   const game = document.createElement('div')
   game.className = 'critter-catch'
   root.replaceChildren(game)

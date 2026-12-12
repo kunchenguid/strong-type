@@ -13,6 +13,7 @@ const pictures = import.meta.glob<string>(['../four-elements/*.png', '../spell-d
 async function standalone(id: LevelId, load: () => Promise<unknown>) {
   const html = await pages[`../../${id}.html`]?.()
   if (!html) throw Error('Missing scene')
+  if (id === 'lawn-guard') document.body.classList.add('lawn')
   const template = document.createElement('template')
   template.innerHTML = html
   template.content.querySelectorAll('script, title, meta, link, footer').forEach(item => item.remove())
@@ -29,7 +30,7 @@ export async function start(frame: RoundFrame) {
   const main = document.querySelector('main')!
   document.body.classList.toggle('course', !practice)
   const score = positionScore()
-  let misses = 0, current = '', finished = false
+  let misses = 0, current = '', inactive = true, finished = false
   function finish(result: ReturnType<typeof score.result>) {
     if (finished || practice) return
     finished = true
@@ -39,16 +40,24 @@ export async function start(frame: RoundFrame) {
   // Mounted games keep their own completion callbacks, including any built-in drills.
   let fixed = false
   observeDeck({
-    target(key) {
+    target(key, reset) {
       if (finished) return
+      if (reset) {
+        current = ''
+        misses = 0
+      }
       if (!key) {
+        inactive = true
+        hooks.onPosition('')
         if (fixed && score.result().positions === level.positions) finish(score.result())
         return
       }
-      if (key === current) return
+      if (key === current && !inactive) return
+      if (key !== current) misses = 0
       current = key
-      misses = 0
+      inactive = false
       hooks.onPosition(key)
+      if (misses >= 2) hooks.onMiss(2)
     },
     attempt(correct) {
       if (finished) return

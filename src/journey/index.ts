@@ -137,14 +137,14 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     bar.append(button('Stop', map), tryKey)
     if (free) bar.append(button('Back to warm-up', () => intro(level)))
     view.append(hint, host, dialog)
-    if (level.id === 'rhythm-duel') hint.before(node('p', 'Press Play. Listen first, then echo the keys on your turn.'))
+    if (level.id === 'rhythm-duel') hint.before(node('p', 'Listen first, then echo the keys on your turn.'))
     let target = ''
     const cleanup = game(host, {
       onPosition(key) {
         if (generation !== token) return
         target = key
         tryKey.hidden = true
-        hint.textContent = movement(target)
+        hint.textContent = target ? movement(target) : ''
       },
       onMiss(count) {
         if (generation !== token || !target) return
@@ -196,7 +196,7 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     const host = node('div')
     bar.append(button('Replay', () => intro(level)), button('Practice', () => practice(host, level.guide, exact(level))), button('Stop', map))
     if (difficult) bar.append(button(`Practice ${label(difficult)} · two first tries`, () => practice(host, [difficult], exact(level), true)))
-    scene.before(host, node('small', 'Game result · play here for practice only'))
+    scene.before(host, node('small', 'Game result · use Practice above for a warm-up'))
     if (level.after.length) practice(host, level.after, exact(level))
   }
   map()
