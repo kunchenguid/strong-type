@@ -82,7 +82,8 @@ export function mountDeck(main: HTMLElement, scene: Scene) {
   // A clean tap flicks sparks into the prompt strip and springs the next letter up.
   function celebrate() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const x = current.offsetLeft - prompt.scrollLeft
+    // Sparks live inside the scrolling strip, so the letter's own offset already places them.
+    const x = current.offsetLeft
     for (let i = 0; i < 5; i++) {
       const spark = document.createElement('em')
       spark.className = 'spark'

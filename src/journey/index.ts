@@ -730,6 +730,7 @@ export async function mountJourney(root: HTMLElement, games: Games) {
   function collection() {
     skip?.()
     if (stage.querySelector('.sky-book')) return
+    let leaving = false
     const keys = skillCount(progress)
     // A native modal dialog keeps focus inside and the stage underneath out of reach.
     const book = document.createElement('dialog')
@@ -767,7 +768,7 @@ export async function mountJourney(root: HTMLElement, games: Games) {
         const chance = nextOpportunity(progress.skills, id, unlocked)
         if (chance.level && chance.open) {
           const target = chance.level
-          detail.append(button(`Try ${target.name}`, () => { shut(); lesson(target, 'push') }, 'sky-act sky-primary', 'play'))
+          detail.append(button(`Try ${target.name}`, () => { leaving = true; shut(); lesson(target, 'push') }, 'sky-act sky-primary', 'play'))
         } else if (chance.level) detail.append(node('p', `Opens at game ${route.indexOf(chance.level) + 1}, ${chance.level.name}.`))
       }
       detail.append(node('small', `${opportunities(id).length} games can count toward it.`))
@@ -789,9 +790,10 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     animate(book, [{ opacity: 0, transform: 'translateY(8%) scale(.96)' }, { opacity: 1, transform: 'none' }], 320, 0, spring)
     tiles.forEach((tile, i) => animate(tile, [{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1' }], 260, 60 + i * 28, spring))
     name.focus({ preventScroll: true })
+    // Close fires as a later task; after Try the warm-up already holds focus and keeps it.
     book.addEventListener('close', () => {
       book.remove()
-      keysButton.focus({ preventScroll: true })
+      if (!leaving) keysButton.focus({ preventScroll: true })
     })
     function shut() {
       if (book.open) book.close()
