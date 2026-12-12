@@ -84,7 +84,7 @@ export function keyboard(svg: SVGSVGElement, press: (character: string) => void,
       return lit ? colour(lit.finger) : 'white'
     },
     tap(character: string, correct: boolean) {
-      if (toggleShift && matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const group = keys.get(baseKey(character))?.group
       if (!group) return
       if (correct) group.animate([{ transform: 'translateY(3px)' }, { transform: 'none' }], 110)

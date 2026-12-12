@@ -6,10 +6,8 @@ import { demonstrate, label, movement, practice } from './coach'
 import './journey.css'
 
 export type Hooks = {
-  onCue: (target: string) => void
-  onFirstUse: (target: string) => void
-  onRepeatedMiss: (target: string) => void
-  onMiss: (target: string, missesAtPosition: number) => void
+  onPosition: (target: string) => void
+  onMiss: (missesAtPosition: number) => void
   onFinish: (result: Finish) => void
 }
 export type Game = (root: HTMLElement, hooks: Hooks) => () => void
@@ -109,7 +107,7 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     heading(`Game ${route.indexOf(level) + 1}  /  ${level.name}`, 'Try for five first tries')
     const token = generation
     const bar = actions()
-    const hint = node('div', movement(level.prompts[0]![0]!), 'trail-hint')
+    const hint = node('div', '', 'trail-hint')
     hint.setAttribute('role', 'status')
     const host = node('div')
     const dialog = document.createElement('dialog')
@@ -125,25 +123,23 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     dialog.onclose = () => host.querySelector<HTMLElement>('.screen')?.focus({ preventScroll: true })
     bar.append(button('Stop', map), tryKey)
     view.append(hint, host, dialog)
-    function cue(key: string) {
-      if (generation !== token) return
-      tryKey.hidden = true
-      hint.textContent = movement(key)
-    }
-    function miss(key: string, count: number) {
-      if (generation !== token) return
-      difficult = key
-      if (count === 2) {
-        demonstrate(hint, key)
-        tryKey.textContent = `Practice ${label(key)}`
-        tryKey.hidden = false
-      }
-    }
+    let target = ''
     const cleanup = game(host, {
-      onCue: cue,
-      onFirstUse: cue,
-      onMiss: miss,
-      onRepeatedMiss: key => miss(key, 2),
+      onPosition(key) {
+        if (generation !== token) return
+        target = key
+        tryKey.hidden = true
+        hint.textContent = movement(target)
+      },
+      onMiss(count) {
+        if (generation !== token || !target) return
+        difficult = target
+        if (count === 2) {
+          demonstrate(hint, target)
+          tryKey.textContent = `Practice ${label(target)}`
+          tryKey.hidden = false
+        }
+      },
       onFinish(result) {
         if (generation !== token || !validFinish(level, result)) return
         // Retire callbacks before yielding to storage, even if the scene fires twice.

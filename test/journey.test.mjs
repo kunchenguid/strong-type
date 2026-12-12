@@ -23,7 +23,13 @@ test('six chapters introduce keys in pairs before use, then build exact typing',
     level.guide.forEach(introduce)
     if (level.id === 'lane-runner') for (const key of 'abcdefghijklmnopqrstuvwxyz') assert.ok(known.has(key), key)
     if (level.id === 'crew-tasks') for (const key of '1234567890') assert.ok(known.has(key), key)
-    if (level.id === 'dungeon-rooms') assert.deepEqual(shifts, new Set(['left', 'right']))
+    if (level.id === 'dungeon-rooms') {
+      assert.deepEqual(shifts, new Set(['left', 'right']))
+      for (const [symbol, base] of [['!', '1'], ['?', '/']]) {
+        assert.ok(level.guide.includes(symbol), `Separate Shift + ${base} example`)
+        assert.equal(baseKey(symbol), base)
+      }
+    }
     for (const target of level.prompts.join('')) {
       assert.ok(known.has(baseKey(target)), `${level.id}: ${target}`)
       if (needsShift(target)) assert.ok(shifts.has(fingerFor(baseKey(target)) < 5 ? 'right' : 'left'))
