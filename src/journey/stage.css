@@ -167,7 +167,7 @@ button.sky-tally.sky-warning, .sky-warning { color: #ffe0b8; background: #8c3900
 .sky-station[data-up] .sky-mark { color: #43245f; background: #ffda63; border-color: #fff0ac; box-shadow: 0 3px #b56836, 0 5px #351954; font-weight: 700; }
 .sky-station[data-done] .sky-mark { background: var(--mint); color: #272653; }
 .sky-station:disabled .sky-mark { opacity: .85; }
-.sky-chapter-nav {
+.sky .sky-chapter-nav {
   position: absolute; bottom: 12px; display: grid; place-items: center;
   width: clamp(34px, 5.4cqw, 48px); height: clamp(34px, 5.4cqw, 48px);
   border: 2px solid #ffffff70; border-radius: 50%; background: #22194ccc; color: white;
