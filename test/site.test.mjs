@@ -21,11 +21,15 @@ test('static shell and protected, default-off API share an origin', async t => {
   assert.equal(page.status, 200)
   assert.match(page.headers.get('content-type'), /text\/html/)
   assert.match(page.headers.get('content-security-policy'), /connect-src 'self'/)
+  // PRIVACY.md: Cloudflare's email decoder would make the parent contact depend on JavaScript.
+  const notice = await site.fetch('/privacy')
+  assert.equal(notice.status, 200)
+  assert.match(notice.headers.get('cache-control') ?? '', /(?:^|,)\s*no-transform\s*(?:,|$)/i)
   const status = await site.fetch('/api/status')
   assert.equal(status.status, 200)
   assert.equal(status.headers.get('cache-control'), 'no-store')
   assert.deepEqual(await status.json(), { version: 1, ranking: false })
-  for (const response of [page, status]) {
+  for (const response of [page, notice, status]) {
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer')
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
     assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/)
