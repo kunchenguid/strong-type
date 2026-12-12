@@ -1,6 +1,6 @@
 # Strong Type: basic hosting review
 
-**Public access stays closed pending operator review.** This checklist is not legal advice. The [notice](public/privacy.html) covers only the release keyboard check, not the loopback diagnostic harness. Recheck the built site and revise the notice before enabling saves, rankings, sync or any new data flow.
+**Public access stays closed pending operator review.** This checklist is not legal advice. The [notice](public/privacy.html) covers the release keyboard check and Lawn Guard, not the loopback diagnostic harness. Recheck the built site and revise the notice before enabling saves, rankings, sync or any new data flow.
 
 ## Before even a practice-only launch
 
@@ -14,7 +14,7 @@
 | Data and purpose | Limit and action |
 | --- | --- |
 | Key input for immediate feedback | Process each event in memory; no typing history, transmission or database write. |
-| Prompt position, streak and accuracy | In page memory only; reload to reset. No account, progress file or score record in this release. |
+| Prompt position, streak, accuracy, round settings, points and missed practice words | In page memory only; reload to reset. No account, progress file or score record in this release. |
 | Site request logs | None kept by the application. No per-visit metrics. |
 | Cloudflare delivery and security data, including IP addresses | Provider-controlled. Confirm per-product periods, deletion and backup limits and any aggregate metrics lifetime in writing before launch. Do not infer zero from disabled Worker logs. |
 | Parent email, replies and any verification notes | Only to handle the case. Review open cases weekly, close promptly after the response and follow-up, delete sooner when no longer needed and within 30 days of closure. Check sent items, copies and trash weekly. For a mandatory legal hold, isolate only required records, document its basis and end, and erase on release. |
