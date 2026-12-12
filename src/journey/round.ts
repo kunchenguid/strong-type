@@ -48,7 +48,8 @@ export async function start(frame: RoundFrame) {
       }
       if (!key) {
         inactive = true
-        hooks.onPosition('')
+        // Focus leaves the reply before a click on its drill reaches the parent.
+        hooks.onPosition('', !!current && misses >= 2)
         if (fixed && score.result().positions === level.positions) finish(score.result())
         return
       }

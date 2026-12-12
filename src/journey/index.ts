@@ -6,7 +6,7 @@ import { demonstrate, label, movement, practice } from './coach'
 import './journey.css'
 
 export type Hooks = {
-  onPosition: (target: string) => void
+  onPosition: (target: string, keepDrill?: boolean) => void
   onMiss: (missesAtPosition: number) => void
   onFinish: (result: Finish) => void
 }
@@ -140,10 +140,10 @@ export async function mountJourney(root: HTMLElement, games: Games) {
     if (level.id === 'rhythm-duel') hint.before(node('p', 'Listen first, then echo the keys on your turn.'))
     let target = ''
     const cleanup = game(host, {
-      onPosition(key) {
+      onPosition(key, keepDrill = false) {
         if (generation !== token) return
         target = key
-        tryKey.hidden = true
+        if (!keepDrill) tryKey.hidden = true
         hint.textContent = target ? movement(target) : ''
       },
       onMiss(count) {
