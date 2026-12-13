@@ -92,7 +92,7 @@ export function stageSize(width: number, height: number) {
   return { ...rows, total, picture, keyboard: picture * keyboardScale, keys, scene, mapTop }
 }
 
-// The longest a first visit waits, blank, for the map's picture before the stage shows without it.
+// The longest a first visit stays blank waiting for the map's picture and font before the stage shows anyway.
 const arrivalMs = 2000
 
 type Parts = { area: HTMLElement; cue: HTMLElement; actions: HTMLElement; retract?: boolean }
