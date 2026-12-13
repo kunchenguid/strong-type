@@ -3,6 +3,7 @@
 // place, and the tab carries the site's title and icon. Run with `npm run test:stage` after a build; it needs Chrome.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { launch, serve } from './browser.mjs'
 
 async function withPage(run) {
@@ -26,6 +27,14 @@ test('before its scripts load, the page shows no text, only the background behin
 }))
 
 test('the first frame that shows any of the stage already has its map picture and font', () => withPage(async (page, site) => {
+  // As on a slow connection, the map picture and then the font arrive late, both inside the stage's two-second
+  // wait: a stage shown at once lacks both, and one waiting only for its picture still lacks the font.
+  const late = { '.webp': 600, '.woff2': 1200 }
+  await page.send('Fetch.enable', { patterns: Object.keys(late).map(type => ({ urlPattern: `*${type}` })) })
+  page.on('Fetch.requestPaused', async ({ requestId, request }) => {
+    await delay(late[Object.keys(late).find(type => request.url.endsWith(type))])
+    await page.send('Fetch.continueRequest', { requestId })
+  })
   // Watches every frame from the page's start, before test code could poll, for the stage's first visible frame.
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `
     requestAnimationFrame(function watch() {

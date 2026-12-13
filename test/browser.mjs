@@ -81,6 +81,10 @@ export async function launch({ reducedMotion = false } = {}) {
   const page = {
     errors,
     send,
+    // Calls back with the params of each DevTools event of that method, such as a paused request.
+    on(method, callback) {
+      listeners.add(message => { if (message.method === method) callback(message.params) })
+    },
     async size(width, height) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
     },
