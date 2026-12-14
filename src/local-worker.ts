@@ -7,9 +7,9 @@ let signingKey: Promise<CryptoKey> | undefined
 export default {
   async fetch(request: Request, { DB }: { DB: Database }) {
     const url = new URL(request.url)
-    if (url.hostname !== '127.0.0.1' || !url.pathname.startsWith('/api/')) return shell.fetch(request)
+    if (url.hostname !== '127.0.0.1' || !url.pathname.startsWith('/api/')) return shell.fetch(request, { DB })
     if (url.pathname === '/api/status') {
-      if (request.method !== 'GET') return shell.fetch(request)
+      if (request.method !== 'GET') return shell.fetch(request, { DB })
       return Response.json({ version: 1, ranking: await enabled(DB).catch(() => false) }, { headers })
     }
     signingKey ??= crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
